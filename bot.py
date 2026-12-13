@@ -125,7 +125,7 @@ def get_booking(token):
 
 # ==================== ПОДПИСКА НА КАНАЛ ====================
 
-CHANNELS = (CHANNEL_USERNAME_1, CHANNEL_USERNAME_2)
+CHANNELS = (CHANNEL_USERNAME_1,)
 
 
 async def is_subscribed(bot, user_id):

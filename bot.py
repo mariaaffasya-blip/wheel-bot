@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Колесо удачи: подписка на ДВА канала + колесо + промокоды + ежедневная рассылка.
+Колесо удачи: подписка на ОДИН канал + колесо + промокоды + ежедневная рассылка.
 Токен берётся из переменной окружения BOT_TOKEN (на Render).
 """
 import os
@@ -33,7 +33,6 @@ SECTOR_WEIGHTS = {
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "my_wheel_bot")   # без @
 WHEEL_URL = os.environ.get("WHEEL_URL", "https://example.onrender.com/wheel")
 CHANNEL_USERNAME_1 = os.environ.get("CHANNEL_USERNAME_1", "@main_channel")   # личный канал, с @
-CHANNEL_USERNAME_2 = os.environ.get("CHANNEL_USERNAME_2", "@wheel_channel")  # канал с колесом, с @
 REMIND_TIME = os.environ.get("REMIND_TIME", "13:00")   # по времени сервера (UTC)
 REMIND_TEXT = os.environ.get(
     "REMIND_TEXT",
@@ -124,13 +123,13 @@ def get_booking(token):
     return bookings.get(token)
 
 
-# ==================== ПОДПИСКА НА ДВА КАНАЛА ====================
+# ==================== ПОДПИСКА НА КАНАЛ ====================
 
 CHANNELS = (CHANNEL_USERNAME_1, CHANNEL_USERNAME_2)
 
 
 async def is_subscribed(bot, user_id):
-    """True, только если человек подписан на ОБА канала."""
+    """True, только если человек подписан на канал."""
     for channel in CHANNELS:
         try:
             member = await bot.get_chat_member(channel, user_id)
@@ -144,10 +143,8 @@ async def is_subscribed(bot, user_id):
 
 def sub_keyboard():
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton("📢 Подписаться на канал 1",
+        [InlineKeyboardButton("📢 Подписаться на канал",
                               url="https://t.me/" + CHANNEL_USERNAME_1.lstrip("@"))],
-        [InlineKeyboardButton("📢 Подписаться на канал 2",
-                              url="https://t.me/" + CHANNEL_USERNAME_2.lstrip("@"))],
         [InlineKeyboardButton("✅ Я подписался", callback_data="check_sub")],
     ])
 

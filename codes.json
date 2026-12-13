@@ -1,42 +1,10 @@
 {
-  "200": [
-    "PROMO1-A1B2",
-    "PROMO1-C3D4",
-    "PROMO1-E5F6"
-  ],
-  "300": [
-    "PROMO2-A1B2",
-    "PROMO2-C3D4",
-    "PROMO2-E5F6"
-  ],
-  "400": [
-    "PROMO3-A1B2",
-    "PROMO3-C3D4",
-    "PROMO3-E5F6"
-  ],
-  "500": [
-    "PROMO4-A1B2",
-    "PROMO4-C3D4",
-    "PROMO4-E5F6"
-  ],
-  "1000": [
-    "PROMO5-A1B2",
-    "PROMO5-C3D4",
-    "PROMO5-E5F6"
-  ],
-  "2000": [
-    "PROMO6-A1B2",
-    "PROMO6-C3D4",
-    "PROMO6-E5F6"
-  ],
-  "3000": [
-    "PROMO7-A1B2",
-    "PROMO7-C3D4",
-    "PROMO7-E5F6"
-  ],
-  "5000": [
-    "PROMO8-A1B2",
-    "PROMO8-C3D4",
-    "PROMO8-E5F6"
-  ]
+  "200": [],
+  "300": [],
+  "400": [],
+  "500": [],
+  "1000": [],
+  "2000": [],
+  "3000": [],
+  "5000": []
 }

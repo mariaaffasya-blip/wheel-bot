@@ -270,9 +270,18 @@ async def reminder_loop(app: Application):
 
             sent = 0
             for uid in list(participants):
-                text = REMIND_TEXT_SPUN if spins.get(str(uid)) else REMIND_TEXT_NOT_SPUN
                 try:
-                    await bot.send_message(uid, text)
+                    if spins.get(str(uid)):
+                        token = last_prizes.get(str(uid))
+                        booking = get_booking(token) if token else None
+                        photo = find_cert_image(booking["sector"]) if booking else None
+                        if photo:
+                            with open(photo, "rb") as f:
+                                await bot.send_photo(uid, photo=f, caption=REMIND_TEXT_SPUN)
+                        else:
+                            await bot.send_message(uid, REMIND_TEXT_SPUN)
+                    else:
+                        await bot.send_message(uid, REMIND_TEXT_NOT_SPUN)
                     sent += 1
                 except Exception:
                     pass
@@ -324,6 +333,7 @@ async def handle_spin(request):
     if user_id:
         last_prizes[str(user_id)] = token
         save_json(PRIZES_FILE, last_prizes)
+    return web.json_response({"sector": sector, "token": token})
 
 async def handle_booking(request):
     booking = get_booking(request.match_info.get("token", ""))

@@ -33,13 +33,12 @@ color:#4a3520;font-size:20px;font-weight:700;text-align:center;box-shadow:0 10px
 <a id="prize" class="btn" href="#" target="_blank">Забрать промокод</a>
 <script>
 'use strict';
-// ===== НАСТРОЙКИ =====
+// ===== НАСТРОЙКИ (перечитаются с сервера) =====
 const HUB_TEXT = 'ПОМЯТЫЙ';
-const SECTORS = ['200','300','400','500','1000','2000','3000','5000'];
-const BOT_USERNAME = 'your_bot_username';
+let SECTORS = ['200','300','400','500','1000','2000','3000','5000'];
+let BOT_USERNAME = 'pomyatyj_koleso_bot';
 
 const TAU = Math.PI * 2;
-const N = SECTORS.length, SEG = TAU / N;
 
 const cv = document.getElementById('wheel');
 const ctx = cv.getContext('2d');
@@ -50,7 +49,7 @@ ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
 const R_OUT = 312, R_RIM = 262, R_SEC = 254, R_BULB = 287, R_HUB = 60;
 
-// старт: первый сектор ровно под стрелкой
+let N = SECTORS.length, SEG = TAU / N;
 let rot = -Math.PI / 2 - SEG / 2;
 let spinning = false;
 let anim = null;
@@ -59,24 +58,68 @@ let bulbPhase = 0, lastT = 0;
 const CREAM = '#efe2c8', BROWN = '#7c5c39';
 const CREAM_TEXT = '#4a3520', BROWN_TEXT = '#f7ecd9';
 
-function onSpinEnd(idx){
+// ---- конфиг с сервера: список секторов и username бота ----
+async function loadConfig(){
+  try{
+    const r = await fetch('/api/config');
+    const cfg = await r.json();
+    if (Array.isArray(cfg.sectors) && cfg.sectors.length) SECTORS = cfg.sectors;
+    if (cfg.bot) BOT_USERNAME = cfg.bot;
+  }catch(e){ /* остаёмся на значениях по умолчанию */ }
+  N = SECTORS.length; SEG = TAU / N;
+  if (!spinning && !anim) rot = -Math.PI / 2 - SEG / 2;
+}
+loadConfig();
+
+function onSpinEnd(idx, token){
   const el = document.getElementById('result');
   el.style.display = 'block';
   el.textContent = 'Ваш приз: ' + SECTORS[idx];
-  document.getElementById('spin').disabled = false;
+  document.getElementById('prize').href =
+    'https://t.me/' + BOT_USERNAME + '?start=' + token;
+  const b = document.getElementById('spin');
+  b.disabled = false; b.textContent = 'Крутить колесо';
 }
 
-function spin(){
+async function spin(){
   if (spinning) return;
   spinning = true;
   document.getElementById('result').style.display = 'none';
-  document.getElementById('spin').disabled = true;
-  const k = Math.floor(Math.random() * N);
+  document.getElementById('prize').href = '#';
+  const b = document.getElementById('spin');
+  b.disabled = true; b.textContent = 'Крутим...';
+
+  // 1) спрашиваем приз у бота — он выбирает по весам
+  let sector = null, token = null;
+  try{
+    const uid = new URLSearchParams(location.search).get('uid');
+    const r = await fetch('/api/spin', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({user_id: uid ? Number(uid) : null})
+    });
+    const data = await r.json();
+    sector = data.sector; token = data.token;
+  }catch(e){ /* сеть моргнула — попробует в следующий раз */ }
+
+  if (!sector){
+    spinning = false;
+    b.disabled = false; b.textContent = 'Крутить колесо';
+    const el = document.getElementById('result');
+    el.style.display = 'block';
+    el.textContent = 'Купоны пока закончились — загляните позже 🙂';
+    return;
+  }
+
+  // 2) крутим анимацию ровно к выпавшему сектору
+  let k = SECTORS.indexOf(sector);
+  if (k < 0) k = Math.floor(Math.random() * N);
   const cK = (k + 0.5) * SEG;
   let target = (-Math.PI / 2 - cK) % TAU;
   if (target < 0) target += TAU;
   while (target < rot + TAU * 5) target += TAU;
-  anim = {from: rot, to: target, t0: performance.now(), dur: 4800 + Math.random() * 1600, idx: k};
+  anim = {from: rot, to: target, t0: performance.now(),
+          dur: 4800 + Math.random() * 1600, idx: k, token: token};
 }
 
 function draw(ts){
@@ -87,7 +130,7 @@ function draw(ts){
     const p = Math.min((performance.now() - anim.t0) / anim.dur, 1);
     const e = 1 - Math.pow(1 - p, 3);
     rot = anim.from + (anim.to - anim.from) * e;
-    if (p >= 1){ const done = anim.idx; anim = null; spinning = false; onSpinEnd(done); }
+    if (p >= 1){ const done = anim.idx, tk = anim.token; anim = null; spinning = false; onSpinEnd(done, tk); }
   }
 
   ctx.clearRect(0, 0, SIZE, SIZE);
@@ -112,7 +155,7 @@ function draw(ts){
   ctx.beginPath(); ctx.arc(C, C, R_RIM + 2, 0, TAU);
   ctx.strokeStyle = 'rgba(30,18,8,0.5)'; ctx.lineWidth = 4; ctx.stroke();
 
-  // вращающиеся секторы + надписи (один цикл)
+  // вращающиеся секторы + надписи
   ctx.save(); ctx.translate(C, C); ctx.rotate(rot);
   for (let i = 0; i < N; i++){
     const a0 = i * SEG;
@@ -149,7 +192,7 @@ function draw(ts){
   }
   ctx.restore();
 
-  // фиксированный свет поверх колеса (не крутится)
+  // фиксированный свет поверх колеса
   ctx.save();
   ctx.beginPath(); ctx.arc(C, C, R_OUT - 3, 0, TAU); ctx.clip();
   const lt = ctx.createLinearGradient(0, C - R_OUT, 0, C + R_OUT);
@@ -163,19 +206,19 @@ function draw(ts){
   ctx.beginPath(); ctx.arc(C, C, R_SEC, 0, TAU);
   ctx.strokeStyle = 'rgba(0,0,0,0.30)'; ctx.lineWidth = 6; ctx.stroke();
 
-  // лампочки (не крутятся)
+  // лампочки
   for (let k = 0; k < 16; k++){
     const a = k * TAU / 16 - Math.PI / 2;
     const x = C + Math.cos(a) * R_BULB, y = C + Math.sin(a) * R_BULB;
-    const b = 0.45 + 0.55 * Math.max(0, Math.sin(bulbPhase - k * 0.55));
+    const bl = 0.45 + 0.55 * Math.max(0, Math.sin(bulbPhase - k * 0.55));
     let g = ctx.createRadialGradient(x, y, 0, x, y, 20);
-    g.addColorStop(0, 'rgba(255,196,96,' + (0.55 * b) + ')');
+    g.addColorStop(0, 'rgba(255,196,96,' + (0.55 * bl) + ')');
     g.addColorStop(1, 'rgba(255,196,96,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.fill();
     g = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, 7.5);
     g.addColorStop(0, '#fff6d8'); g.addColorStop(0.6, '#f3c56a'); g.addColorStop(1, '#a5742c');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 7.5, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(255,252,232,' + (0.35 + 0.6 * b) + ')';
+    ctx.fillStyle = 'rgba(255,252,232,' + (0.35 + 0.6 * bl) + ')';
     ctx.beginPath(); ctx.arc(x, y, 3.4, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
     ctx.beginPath(); ctx.arc(x - 2.4, y - 2.6, 1.6, 0, TAU); ctx.fill();
@@ -207,7 +250,6 @@ function draw(ts){
 }
 
 document.getElementById('spin').addEventListener('click', spin);
-document.getElementById('prize').href = 'https://t.me/' + BOT_USERNAME;
 requestAnimationFrame(draw);
 </script>
 </body>

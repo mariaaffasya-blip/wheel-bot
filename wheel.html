@@ -90,7 +90,7 @@ async function spin(){
   b.disabled = true; b.textContent = 'Крутим...';
 
   // 1) спрашиваем приз у бота — он выбирает по весам
-  let sector = null, token = null;
+  let sector = null, token = null, error = null;
   try{
     const uid = new URLSearchParams(location.search).get('uid');
     const r = await fetch('/api/spin', {
@@ -99,7 +99,7 @@ async function spin(){
       body: JSON.stringify({user_id: uid ? Number(uid) : null})
     });
     const data = await r.json();
-    sector = data.sector; token = data.token;
+    sector = data.sector; token = data.token; error = data.error;
   }catch(e){ /* сеть моргнула — попробует в следующий раз */ }
 
   if (!sector){
@@ -107,7 +107,9 @@ async function spin(){
     b.disabled = false; b.textContent = 'Крутить колесо';
     const el = document.getElementById('result');
     el.style.display = 'block';
-    el.textContent = 'Купоны пока закончились — загляните позже 🙂';
+    el.textContent = error === 'already_spun'
+      ? 'Вы уже крутили колесо — купон можно получить только один раз!'
+      : 'Купоны пока закончились — загляните позже 🙂';
     return;
   }
 

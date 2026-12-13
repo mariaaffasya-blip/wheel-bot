@@ -309,7 +309,7 @@ async def handle_health(request):
   
 async def handle_config(request):
     return web.json_response({
-        "sectors": [s for s, w in SECTOR_WEIGHTS.items() if w > 0],
+        "sectors": list(SECTOR_WEIGHTS.keys()),
         "bot": BOT_USERNAME,
     })
 

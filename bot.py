@@ -36,7 +36,7 @@ CHANNEL_USERNAME_1 = os.environ.get("CHANNEL_USERNAME_1", "@main_channel")   # �
 REMIND_TIME = os.environ.get("REMIND_TIME", "13:00")   # по времени сервера (UTC)
 REMIND_TEXT = os.environ.get(
     "REMIND_TEXT",
-    "🎁 Не забудь крутить колесо удачи и забрать промокод! Жми: https://t.me/" + BOT_USERNAME,
+    "🎁 Не забудь крутить колесо удачи и забрать свой купон! Жми: https://t.me/" + BOT_USERNAME,
 )
 PORT = int(os.environ.get("PORT", "10000"))
 
@@ -60,7 +60,7 @@ BOOKINGS_FILE = _data_file("bookings.json")
 PARTICIPANTS_FILE = _data_file("participants.json")
 CERTS_DIR = os.path.join(BASE_DIR, "certs")
 
-WELCOME_TEXT = "🎉 Подписка подтверждена! Крути колесо удачи и забирай промокод!"
+WELCOME_TEXT = "🎉 УРА! Подписка подтверждена! Крути колесо и забирай свой купон ко мне (@yapomytyi) на массаж! Удачи🙌"
 DENY_TEXT = "📢 Привет! Меня зовут Андрей и я уже 9 лет занимаюсь массажем. Вся информация обо мне здесь 👉 @yapomyatyi. Подписывайся на мой канал и крути колесо, чтобы выиграть купон на визит ко мне."
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

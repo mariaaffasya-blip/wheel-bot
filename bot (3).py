@@ -42,9 +42,23 @@ REMIND_TEXT = os.environ.get(
 PORT = int(os.environ.get("PORT", "10000"))
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CODES_FILE = os.path.join(BASE_DIR, "codes.json")
-BOOKINGS_FILE = os.path.join(BASE_DIR, "bookings.json")
-PARTICIPANTS_FILE = os.path.join(BASE_DIR, "participants.json")
+DATA_DIR = "/data" if os.path.isdir("/data") else BASE_DIR
+
+
+def _data_file(name):
+    """Файлы промокодов и участников храним в /data — они переживут обновления кода."""
+    dst = os.path.join(DATA_DIR, name)
+    if not os.path.exists(dst):
+        src = os.path.join(BASE_DIR, name)
+        if os.path.exists(src):
+            import shutil
+            shutil.copyfile(src, dst)
+    return dst
+
+
+CODES_FILE = _data_file("codes.json")
+BOOKINGS_FILE = _data_file("bookings.json")
+PARTICIPANTS_FILE = _data_file("participants.json")
 CERTS_DIR = os.path.join(BASE_DIR, "certs")
 
 WELCOME_TEXT = "🎉 Подписка подтверждена! Крути колесо удачи и забирай промокод!"

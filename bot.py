@@ -94,13 +94,12 @@ def add_participant(user_id):
 
 
 def pick_sector():
-    sectors = list(codes.keys())
+    sectors = [s for s, w in SECTOR_WEIGHTS.items() if w > 0]
     if not sectors:
         return None
-    weights = [SECTOR_WEIGHTS.get(s, 10) for s in sectors]
-    if sum(weights) <= 0:
-        weights = [1] * len(sectors)
+    weights = [SECTOR_WEIGHTS[s] for s in sectors]
     return random.choices(sectors, weights=weights, k=1)[0]
+
 
 def book_code(sector):
     pool = codes.get(sector) or []
@@ -196,8 +195,9 @@ async def any_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 def find_cert_image(sector):
+    order = list(SECTOR_WEIGHTS.keys())
     try:
-        index = list(codes.keys()).index(sector) + 1
+        index = order.index(sector) + 1
     except ValueError:
         return None
     for ext in ("png", "jpg", "jpeg", "webp"):

@@ -40,7 +40,7 @@ REMIND_TEXT_NOT_SPUN = os.environ.get(
 )
 REMIND_TEXT_SPUN = os.environ.get(
     "REMIND_TEXT_SPUN",
-    "🎟 Твой купон ждёт! Успей воспользоваться — записывайся на массаж ко мне: https://t.me/" + BOT_USERNAME,
+    "🎟 Твой купон ждёт! Успей воспользоваться — записывайся на массаж ко мне: @yapomyatyi",
 )
 TEST_USER_IDS = set(
     u for u in os.environ.get("TEST_USER_IDS", "").replace(" ", "").split(",") if u

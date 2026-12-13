@@ -66,6 +66,7 @@ CODES_FILE = _data_file("codes.json")
 BOOKINGS_FILE = _data_file("bookings.json")
 PARTICIPANTS_FILE = _data_file("participants.json")
 SPINS_FILE = _data_file("spins.json")
+PRIZES_FILE = _data_file("prizes.json")
 CERTS_DIR = os.path.join(BASE_DIR, "certs")
 
 WELCOME_TEXT = "🎉 УРА! Подписка подтверждена! Крути колесо и забирай свой купон ко мне (@yapomyatyi) на массаж! Удачи🙌"
@@ -98,6 +99,7 @@ codes = load_json(CODES_FILE, {})
 bookings = load_json(BOOKINGS_FILE, {})
 participants = load_json(PARTICIPANTS_FILE, [])
 spins = load_json(SPINS_FILE, {})
+last_prizes = load_json(PRIZES_FILE, {})
 
 
 def add_participant(user_id):
@@ -170,9 +172,17 @@ def wheel_keyboard(user_id):
 # ==================== БОТ ====================
 
 async def grant_access(update: Update):
-    add_participant(update.effective_user.id)
-    await update.effective_message.reply_text(WELCOME_TEXT, reply_markup=wheel_keyboard(update.effective_user.id))
-
+    user_id = update.effective_user.id
+    add_participant(user_id)
+    token = last_prizes.get(str(user_id))
+    if token:
+        booking = get_booking(token)
+        if booking:
+            booking["sent"] = True
+            save_json(BOOKINGS_FILE, bookings)
+            await send_prize(update, booking, repeated=True)
+            return
+    await update.effective_message.reply_text(WELCOME_TEXT, reply_markup=wheel_keyboard(user_id))
 
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
@@ -181,7 +191,10 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if args:
         booking = get_booking(args[0])
         if booking:
-            await send_prize(update, booking)
+            repeated = booking.get("sent", False)
+            booking["sent"] = True
+            save_json(BOOKINGS_FILE, bookings)
+            await send_prize(update, booking, repeated)
             return
 
     if await is_subscribed(context.bot, user_id):
@@ -220,13 +233,20 @@ def find_cert_image(sector):
     return None
 
 
-async def send_prize(update, booking):
+async def send_prize(update, booking, repeated=False):
     sector = booking["sector"]
-    caption = (
-        sector + "\n\n"
-        "🎟"
-        "🎉Поздравляю! Сохраняй купон. Я жду тебя на массаж 😉 @yapomyatyi"
-    )
+    if repeated:
+        caption = (
+            sector + "\n\n"
+            "🎟 Этот купон ты уже выиграл — он всё ещё твой! "
+            "Я жду тебя на массаж 😉 @yapomyatyi"
+        )
+    else:
+        caption = (
+            sector + "\n\n"
+            "🎟"
+            "🎉Поздравляю! Сохраняй купон. Я жду тебя на массаж 😉 @yapomyatyi"
+        )
     photo = find_cert_image(sector)
     if photo:
         with open(photo, "rb") as f:
@@ -283,7 +303,7 @@ async def handle_spin(request):
     if user_id and str(user_id) not in TEST_USER_IDS:
         key = str(user_id)
         if spins.get(key):
-            return web.json_response({"error": "already_spun"})
+            return web.json_response({"error": "already_spun", "token": last_prizes.get(key)})
         spins[key] = True
         save_json(SPINS_FILE, spins)
     
@@ -301,8 +321,9 @@ async def handle_spin(request):
         return web.json_response({"error": "no_codes"})
 
     token = create_booking(sector, code, user_id)
-    return web.json_response({"sector": sector, "token": token})
-
+    if user_id:
+        last_prizes[str(user_id)] = token
+        save_json(PRIZES_FILE, last_prizes)
 
 async def handle_booking(request):
     booking = get_booking(request.match_info.get("token", ""))

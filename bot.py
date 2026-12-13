@@ -42,6 +42,9 @@ REMIND_TEXT_SPUN = os.environ.get(
     "REMIND_TEXT_SPUN",
     "🎟 Твой купон ждёт! Успей воспользоваться — записывайся на массаж ко мне: https://t.me/" + BOT_USERNAME,
 )
+TEST_USER_IDS = set(
+    u for u in os.environ.get("TEST_USER_IDS", "").replace(" ", "").split(",") if u
+)
 PORT = int(os.environ.get("PORT", "10000"))
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -277,7 +280,7 @@ async def handle_spin(request):
         user_id = None
       
 
-    if user_id:
+    if user_id and str(user_id) not in TEST_USER_IDS:
         key = str(user_id)
         if spins.get(key):
             return web.json_response({"error": "already_spun"})

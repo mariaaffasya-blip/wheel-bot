@@ -34,9 +34,13 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "my_wheel_bot")   # без @
 WHEEL_URL = os.environ.get("WHEEL_URL", "https://example.onrender.com/wheel")
 CHANNEL_USERNAME_1 = os.environ.get("CHANNEL_USERNAME_1", "@main_channel")   # личный канал, с @
 REMIND_TIME = os.environ.get("REMIND_TIME", "13:00")   # по времени сервера (UTC)
-REMIND_TEXT = os.environ.get(
-    "REMIND_TEXT",
-    "🎁 Не забудь крутить колесо удачи и забрать свой купон! Жми: https://t.me/" + BOT_USERNAME,
+REMIND_TEXT_NOT_SPUN = os.environ.get(
+    "REMIND_TEXT_NOT_SPUN",
+    "🎁 Ты ещё не крутил колесо удачи! Жми и забирай свой купон: https://t.me/" + BOT_USERNAME,
+)
+REMIND_TEXT_SPUN = os.environ.get(
+    "REMIND_TEXT_SPUN",
+    "🎟 Твой купон ждёт! Успей воспользоваться — записывайся на массаж ко мне: https://t.me/" + BOT_USERNAME,
 )
 PORT = int(os.environ.get("PORT", "10000"))
 
@@ -58,9 +62,10 @@ def _data_file(name):
 CODES_FILE = _data_file("codes.json")
 BOOKINGS_FILE = _data_file("bookings.json")
 PARTICIPANTS_FILE = _data_file("participants.json")
+SPINS_FILE = _data_file("spins.json")
 CERTS_DIR = os.path.join(BASE_DIR, "certs")
 
-WELCOME_TEXT = "🎉 УРА! Подписка подтверждена! Крути колесо и забирай свой купон ко мне (@yapomytyi) на массаж! Удачи🙌"
+WELCOME_TEXT = "🎉 УРА! Подписка подтверждена! Крути колесо и забирай свой купон ко мне (@yapomyatyi) на массаж! Удачи🙌"
 DENY_TEXT = "📢 Привет! Меня зовут Андрей и я уже 9 лет занимаюсь массажем. Вся информация обо мне здесь 👉 @yapomyatyi. Подписывайся на мой канал и крути колесо, чтобы выиграть купон на визит ко мне."
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -85,6 +90,7 @@ def save_json(path, data):
 codes = load_json(CODES_FILE, {})
 bookings = load_json(BOOKINGS_FILE, {})
 participants = load_json(PARTICIPANTS_FILE, [])
+spins = load_json(SPINS_FILE, {})
 
 
 def add_participant(user_id):
@@ -237,8 +243,9 @@ async def reminder_loop(app: Application):
 
             sent = 0
             for uid in list(participants):
+                text = REMIND_TEXT_SPUN if spins.get(str(uid)) else REMIND_TEXT_NOT_SPUN
                 try:
-                    await bot.send_message(uid, REMIND_TEXT)
+                    await bot.send_message(uid, text)
                     sent += 1
                 except Exception:
                     pass
@@ -264,6 +271,15 @@ async def handle_spin(request):
         user_id = data.get("user_id")
     except Exception:
         user_id = None
+      
+
+  if user_id:
+        key = str(user_id)
+        if spins.get(key):
+            return web.json_response({"error": "already_spun"})
+        spins[key] = True
+        save_json(SPINS_FILE, spins)
+    
 
     if not codes:
         return web.json_response({"error": "no_sectors"})
@@ -293,7 +309,7 @@ async def handle_health(request):
   
 async def handle_config(request):
     return web.json_response({
-        "sectors": list(codes.keys()),
+        "sectors": [s for s, w in SECTOR_WEIGHTS.items() if w > 0],
         "bot": BOT_USERNAME,
     })
 

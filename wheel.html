@@ -107,9 +107,14 @@ async function spin(){
     b.disabled = false; b.textContent = 'Крутить колесо';
     const el = document.getElementById('result');
     el.style.display = 'block';
-    el.textContent = error === 'already_spun'
-      ? 'Вы уже крутили колесо — купон можно получить только один раз!'
-      : 'Купоны пока закончились — загляните позже 🙂';
+    const pr = document.getElementById('prize');
+    if (error === 'already_spun' && token){
+      el.textContent = 'Вы уже крутили колесо — купон можно получить только один раз! Заберите его кнопкой ниже 🎟';
+      pr.href = 'https://t.me/' + BOT_USERNAME + '?start=' + token;
+    } else {
+      el.textContent = 'Купоны пока закончились — загляните позже 🙂';
+      pr.href = '#';
+    }
     return;
   }
 

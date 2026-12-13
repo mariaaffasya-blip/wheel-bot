@@ -341,17 +341,6 @@ async def handle_booking(request):
         return web.json_response({"error": "not_found"})
     return web.json_response({"sector": booking["sector"], "code": booking["code"]})
 
-async def handle_reset(request):
-    if request.query.get("key") != "pomyatyj-2026":
-        return web.json_response({"error": "forbidden"})
-    save_json(SPINS_FILE, {})
-    save_json(PRIZES_FILE, {})
-    save_json(PARTICIPANTS_FILE, [])
-    spins.clear()
-    last_prizes.clear()
-    participants.clear()
-    return web.json_response({"ok": True, "reset": ["spins", "prizes", "participants"]})
-
 
 async def handle_health(request):
     return web.json_response({"ok": True})
@@ -376,7 +365,6 @@ async def main():
     web_app.router.add_post("/api/spin", handle_spin)
     web_app.router.add_get("/api/booking/{token}", handle_booking)
     web_app.router.add_get("/health", handle_health)
-    web_app.router.add_get("/api/reset", handle_reset)
     web_app.router.add_get("/api/config", handle_config)
     runner = web.AppRunner(web_app)
     await runner.setup()

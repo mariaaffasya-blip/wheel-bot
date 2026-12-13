@@ -94,7 +94,7 @@ def add_participant(user_id):
 
 
 def pick_sector():
-    sectors = [s for s in codes.keys() if codes.get(s)]
+    sectors = list(codes.keys())
     if not sectors:
         return None
     weights = [SECTOR_WEIGHTS.get(s, 10) for s in sectors]
@@ -102,14 +102,14 @@ def pick_sector():
         weights = [1] * len(sectors)
     return random.choices(sectors, weights=weights, k=1)[0]
 
-
 def book_code(sector):
     pool = codes.get(sector) or []
     if pool:
         code = pool.pop(0)
         save_json(CODES_FILE, codes)
         return code
-    return None
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "POMYATYJ" + sector + "-" + "".join(secrets.choice(alphabet) for _ in range(6))
 
 
 def create_booking(sector, code, user_id):

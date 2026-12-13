@@ -66,7 +66,9 @@ SPINS_FILE = _data_file("spins.json")
 CERTS_DIR = os.path.join(BASE_DIR, "certs")
 
 WELCOME_TEXT = "🎉 УРА! Подписка подтверждена! Крути колесо и забирай свой купон ко мне (@yapomyatyi) на массаж! Удачи🙌"
-DENY_TEXT = "📢 Привет! Меня зовут Андрей и я уже 9 лет занимаюсь массажем. Вся информация обо мне здесь 👉 @yapomyatyi. Подписывайся на мой канал и крути колесо, чтобы выиграть купон на визит ко мне."
+DENY_TEXT = "📢 Привет! Меня зовут Андрей и я уже 9 лет занимаюсь массажем." 
+"Вся информация обо мне здесь 👉 @yapomyatyi." 
+"Подписывайся на мой канал и крути колесо, чтобы выиграть купон на визит ко мне."
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("wheel-bot")
@@ -281,7 +283,7 @@ async def handle_spin(request):
         save_json(SPINS_FILE, spins)
     
 
-    if not codes:
+   if not any(w > 0 for w in SECTOR_WEIGHTS.values()):
         return web.json_response({"error": "no_sectors"})
 
     code, sector = None, None

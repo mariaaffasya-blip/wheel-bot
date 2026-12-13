@@ -273,7 +273,7 @@ async def handle_spin(request):
         user_id = None
       
 
-  if user_id:
+    if user_id:
         key = str(user_id)
         if spins.get(key):
             return web.json_response({"error": "already_spun"})

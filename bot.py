@@ -94,7 +94,7 @@ def add_participant(user_id):
 
 
 def pick_sector():
-    sectors = list(codes.keys())
+    sectors = [s for s in codes.keys() if codes.get(s)]
     if not sectors:
         return None
     weights = [SECTOR_WEIGHTS.get(s, 10) for s in sectors]
@@ -149,9 +149,9 @@ def sub_keyboard():
     ])
 
 
-def wheel_keyboard():
+def wheel_keyboard(user_id):
     return InlineKeyboardMarkup([[
-        InlineKeyboardButton("🎰 Крутить колесо", url=WHEEL_URL)
+        InlineKeyboardButton("🎰 Крутить колесо", url=WHEEL_URL + "?uid=" + str(user_id))
     ]])
 
 
@@ -159,7 +159,7 @@ def wheel_keyboard():
 
 async def grant_access(update: Update):
     add_participant(update.effective_user.id)
-    await update.effective_message.reply_text(WELCOME_TEXT, reply_markup=wheel_keyboard())
+    await update.effective_message.reply_text(WELCOME_TEXT, reply_markup=wheel_keyboard(update.effective_user.id))
 
 
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -182,7 +182,7 @@ async def on_check_sub(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     if await is_subscribed(context.bot, query.from_user.id):
         add_participant(query.from_user.id)
-        await query.edit_message_text(WELCOME_TEXT, reply_markup=wheel_keyboard())
+        await query.edit_message_text(WELCOME_TEXT, reply_markup=wheel_keyboard(query.from_user.id))
     else:
         await query.answer("Подписка не найдена — подпишись на канал и жми ещё раз 🙂",
                            show_alert=True)
@@ -290,6 +290,12 @@ async def handle_booking(request):
 
 async def handle_health(request):
     return web.json_response({"ok": True})
+  
+async def handle_config(request):
+    return web.json_response({
+        "sectors": list(codes.keys()),
+        "bot": BOT_USERNAME,
+    })
 
 
 # ==================== ЗАПУСК ====================
@@ -305,6 +311,7 @@ async def main():
     web_app.router.add_post("/api/spin", handle_spin)
     web_app.router.add_get("/api/booking/{token}", handle_booking)
     web_app.router.add_get("/health", handle_health)
+    web_app.router.add_get("/api/config", handle_config)
     runner = web.AppRunner(web_app)
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", PORT).start()

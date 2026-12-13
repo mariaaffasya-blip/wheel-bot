@@ -61,7 +61,7 @@ PARTICIPANTS_FILE = _data_file("participants.json")
 CERTS_DIR = os.path.join(BASE_DIR, "certs")
 
 WELCOME_TEXT = "🎉 Подписка подтверждена! Крути колесо удачи и забирай промокод!"
-DENY_TEXT = "📢 Чтобы крутить колесо, подпишись на мой канал — а потом жми «Я подписался»."
+DENY_TEXT = "📢 Привет! Меня зовут Андрей и я уже 9 лет занимаюсь массажем. Вся информация обо мне здесь 👉 @yapomyatyi. Подписывайся на мой канал и крути колесо, чтобы выиграть купон на визит ко мне."
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("wheel-bot")
@@ -211,8 +211,8 @@ async def send_prize(update, booking):
     sector = booking["sector"]
     caption = (
         sector + "\n\n"
-        "🎟 Промокод: " + booking["code"] + "\n"
-        "Покажите сертификат, чтобы получить приз."
+        "🎟"
+        "🎉Поздравляю! Сохраняй купон. Я жду тебя на массаж 😉 @yapomyatyi"
     )
     photo = find_cert_image(sector)
     if photo:

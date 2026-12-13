@@ -61,7 +61,7 @@ PARTICIPANTS_FILE = _data_file("participants.json")
 CERTS_DIR = os.path.join(BASE_DIR, "certs")
 
 WELCOME_TEXT = "🎉 Подписка подтверждена! Крути колесо удачи и забирай промокод!"
-DENY_TEXT = "📢 Чтобы крутить колесо, подпишись на ОБА канала — а потом жми «Я подписался»."
+DENY_TEXT = "📢 Чтобы крутить колесо, подпишись на мой канал — а потом жми «Я подписался»."
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("wheel-bot")
@@ -184,7 +184,7 @@ async def on_check_sub(update: Update, context: ContextTypes.DEFAULT_TYPE):
         add_participant(query.from_user.id)
         await query.edit_message_text(WELCOME_TEXT, reply_markup=wheel_keyboard())
     else:
-        await query.answer("Подписка не найдена — подпишись на ОБА канала и жми ещё раз 🙂",
+        await query.answer("Подписка не найдена — подпишись на канал и жми ещё раз 🙂",
                            show_alert=True)
 
 
